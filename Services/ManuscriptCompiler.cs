@@ -280,6 +280,14 @@ public class ManuscriptCompiler
                 }
             }
 
+            // Strip stray leading/trailing whitespace (tabs, NBSP) that source
+            // files carry into paragraph starts — it pushes text right.
+            if (p.Runs.Count > 0)
+            {
+                p.Runs[0].Text = p.Runs[0].Text.TrimStart(' ', '\t', '\u00A0');
+                p.Runs[^1].Text = p.Runs[^1].Text.TrimEnd(' ', '\t', '\u00A0');
+            }
+
             prevWasHeading = isHeading;
             output.Add(new SanitizedParagraph(p, isHeading, isSubtitle, isSceneBreak));
         }
