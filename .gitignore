@@ -3,3 +3,6 @@ obj/
 *.user
 .vs/
 *.tmp
+publish/
+ChapterForge-Setup/
+*.zip

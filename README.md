@@ -68,4 +68,4 @@ ChapterForge/
 
 ## License
 
-Private project — all rights reserved.
+[MIT](LICENSE) © 2026 Stephen White
