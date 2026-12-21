@@ -23,6 +23,11 @@ public class CompileResult
 public class ManuscriptCompiler
 {
     private static readonly Regex DoubleSpace = new(@"([.!?]) {2,}", RegexOptions.Compiled);
+    // Em dash (U+2014) and horizontal bar (U+2015) only — en dashes in titles
+    // like "Chapter 01 – Subtitle" must survive untouched.
+    private static readonly Regex EmDash = new(@"\s*[—―]\s*", RegexOptions.Compiled);
+    private static readonly Regex DashCommaArtifact = new(@",\s*,+\s*", RegexOptions.Compiled);
+    private static readonly Regex CommaBeforePeriod = new(@",\s*\.", RegexOptions.Compiled);
     private int _bookmarkSeq = 100;
 
     private record SanitizedParagraph(ParagraphModel Model, bool IsHeading, bool IsSubtitle, bool IsSceneBreak);
@@ -219,6 +224,22 @@ public class ManuscriptCompiler
             if (typo.CollapseDoubleSpaces)
                 foreach (var r in p.Runs)
                     r.Text = DoubleSpace.Replace(r.Text, "$1 ");
+
+            if (typo.ReplaceEmDashes)
+            {
+                foreach (var r in p.Runs)
+                    r.Text = CommaBeforePeriod.Replace(
+                        DashCommaArtifact.Replace(EmDash.Replace(r.Text, ", "), ", "), ".");
+
+                // A dash at the very end of a paragraph would leave a dangling comma.
+                var last = p.Runs.Count > 0 ? p.Runs[^1] : null;
+                if (last != null)
+                {
+                    last.Text = last.Text.TrimEnd();
+                    if (last.Text.EndsWith(','))
+                        last.Text = last.Text[..^1].TrimEnd();
+                }
+            }
 
             var plain = p.PlainText.Trim();
             if (plain.Length == 0 && !p.IsExplicitPageBreak) continue; // strip blank lines

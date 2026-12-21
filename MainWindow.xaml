@@ -266,7 +266,9 @@
                                     <CheckBox Content="Normalize scene breaks (center * * *)"
                                               IsChecked="{Binding Typography.NormalizeSceneBreaks}" Margin="0,0,0,4"/>
                                     <CheckBox Content="Collapse double spaces after periods"
-                                              IsChecked="{Binding Typography.CollapseDoubleSpaces}" Margin="0,0,0,0"/>
+                                              IsChecked="{Binding Typography.CollapseDoubleSpaces}" Margin="0,0,0,4"/>
+                                    <CheckBox Content="Replace em dashes with commas (grammar pass in Word after)"
+                                              IsChecked="{Binding Typography.ReplaceEmDashes}" Margin="0,0,0,0"/>
                                 </StackPanel>
                             </GroupBox>
                         </StackPanel>

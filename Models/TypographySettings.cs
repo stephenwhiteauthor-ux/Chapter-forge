@@ -29,4 +29,5 @@ public partial class TypographySettings : ObservableObject
     [ObservableProperty] private bool _stripBlankLines = true;
     [ObservableProperty] private bool _normalizeSceneBreaks = true;
     [ObservableProperty] private bool _collapseDoubleSpaces = true;
+    [ObservableProperty] private bool _replaceEmDashes = true;
 }
