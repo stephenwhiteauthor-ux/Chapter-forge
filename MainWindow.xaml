@@ -173,8 +173,16 @@
                                               IsChecked="{Binding Typography.JustifyBody}" Margin="0,8,0,0"/>
                                     <CheckBox Content="Double-spaced (submissions)"
                                               IsChecked="{Binding Typography.DoubleSpaced}" Margin="0,4,0,0"/>
-                                    <TextBlock Text="First-line indent (twips)" FontSize="11" Foreground="#666" Margin="0,8,0,0"/>
-                                    <TextBox Text="{Binding Typography.FirstLineIndentTwips}" Margin="0,2,0,0"/>
+                                    <StackPanel Orientation="Horizontal" Margin="0,8,0,0">
+                                        <StackPanel Width="140" Margin="0,0,10,0">
+                                            <TextBlock Text="First-line indent (twips)" FontSize="11" Foreground="#666"/>
+                                            <TextBox Text="{Binding Typography.FirstLineIndentTwips}" Margin="0,2,0,0"/>
+                                        </StackPanel>
+                                        <StackPanel Width="140">
+                                            <TextBlock Text="Space after para (pt)" FontSize="11" Foreground="#666"/>
+                                            <TextBox Text="{Binding Typography.ParagraphSpaceAfterPt}" Margin="0,2,0,0"/>
+                                        </StackPanel>
+                                    </StackPanel>
                                 </StackPanel>
                             </GroupBox>
 

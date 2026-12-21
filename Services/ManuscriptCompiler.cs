@@ -367,7 +367,12 @@ public class ManuscriptCompiler
         var headColor = typo.HeadingColor.TrimStart('#');
 
         var normalPPr = new ParagraphProperties(
-            new SpacingBetweenLines { Before = "0", After = "0", Line = line.ToString(), LineRule = LineSpacingRuleValues.Auto },
+            new SpacingBetweenLines
+            {
+                Before = "0",
+                After = PtToTwips(typo.ParagraphSpaceAfterPt).ToString(),
+                Line = line.ToString(), LineRule = LineSpacingRuleValues.Auto
+            },
             new Indentation { FirstLine = typo.FirstLineIndentTwips.ToString("0") },
             new Justification { Val = typo.JustifyBody ? JustificationValues.Both : JustificationValues.Left });
 

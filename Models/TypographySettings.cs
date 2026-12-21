@@ -8,7 +8,8 @@ public partial class TypographySettings : ObservableObject
     [ObservableProperty] private double _bodySizePt = 12;
     [ObservableProperty] private string _bodyColor = "#000000";
     [ObservableProperty] private bool _justifyBody;
-    [ObservableProperty] private double _firstLineIndentTwips = 720; // 0.5"
+    [ObservableProperty] private double _firstLineIndentTwips = 0;
+    [ObservableProperty] private double _paragraphSpaceAfterPt = 12;
     [ObservableProperty] private double _lineSpacing = 1.5;
     [ObservableProperty] private double _lineSpacingDouble = 2.0;
     [ObservableProperty] private bool _doubleSpaced;
