@@ -221,26 +221,6 @@ public class ManuscriptCompiler
 
         foreach (var p in paragraphs)
         {
-            if (typo.CollapseDoubleSpaces)
-                foreach (var r in p.Runs)
-                    r.Text = DoubleSpace.Replace(r.Text, "$1 ");
-
-            if (typo.ReplaceEmDashes)
-            {
-                foreach (var r in p.Runs)
-                    r.Text = CommaBeforePeriod.Replace(
-                        DashCommaArtifact.Replace(EmDash.Replace(r.Text, ", "), ", "), ".");
-
-                // A dash at the very end of a paragraph would leave a dangling comma.
-                var last = p.Runs.Count > 0 ? p.Runs[^1] : null;
-                if (last != null)
-                {
-                    last.Text = last.Text.TrimEnd();
-                    if (last.Text.EndsWith(','))
-                        last.Text = last.Text[..^1].TrimEnd();
-                }
-            }
-
             var plain = p.PlainText.Trim();
             if (plain.Length == 0 && !p.IsExplicitPageBreak) continue; // strip blank lines
 
@@ -275,6 +255,29 @@ public class ManuscriptCompiler
             else
             {
                 pendingSubtitle = false;
+            }
+
+            // Text mutations run AFTER classification so heading detection sees
+            // the original text. Em-dash replacement applies to body text only —
+            // chapter titles legitimately use dashes.
+            if (typo.CollapseDoubleSpaces)
+                foreach (var r in p.Runs)
+                    r.Text = DoubleSpace.Replace(r.Text, "$1 ");
+
+            if (typo.ReplaceEmDashes && !isHeading && !isSubtitle)
+            {
+                foreach (var r in p.Runs)
+                    r.Text = CommaBeforePeriod.Replace(
+                        DashCommaArtifact.Replace(EmDash.Replace(r.Text, ", "), ", "), ".");
+
+                // A dash at the very end of a paragraph would leave a dangling comma.
+                var last = p.Runs.Count > 0 ? p.Runs[^1] : null;
+                if (last != null)
+                {
+                    last.Text = last.Text.TrimEnd();
+                    if (last.Text.EndsWith(','))
+                        last.Text = last.Text[..^1].TrimEnd();
+                }
             }
 
             prevWasHeading = isHeading;
