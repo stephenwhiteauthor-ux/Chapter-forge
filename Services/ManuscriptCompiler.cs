@@ -277,6 +277,18 @@ public class ManuscriptCompiler
                 pendingSubtitle = false;
             }
 
+            // Normalize heading text (title case + quote-glue fix) — headings
+            // are rebuilt as a single run anyway since run overrides are stripped.
+            if (isHeading && typo.NormalizeHeadingCase)
+            {
+                var normalized = HeadingDetector.NormalizeHeadingText(plain);
+                if (!string.Equals(normalized, plain, StringComparison.Ordinal))
+                {
+                    p.Runs.Clear();
+                    p.Runs.Add(new RunModel { Text = normalized });
+                }
+            }
+
             // Text mutations run AFTER classification so heading detection sees
             // the original text. Em-dash replacement applies to body text only —
             // chapter titles legitimately use dashes.

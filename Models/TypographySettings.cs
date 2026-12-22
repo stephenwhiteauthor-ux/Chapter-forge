@@ -31,4 +31,5 @@ public partial class TypographySettings : ObservableObject
     [ObservableProperty] private bool _normalizeSceneBreaks = true;
     [ObservableProperty] private bool _collapseDoubleSpaces = true;
     [ObservableProperty] private bool _replaceEmDashes = true;
+    [ObservableProperty] private bool _normalizeHeadingCase = true;
 }

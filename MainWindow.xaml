@@ -276,7 +276,9 @@
                                     <CheckBox Content="Collapse double spaces after periods"
                                               IsChecked="{Binding Typography.CollapseDoubleSpaces}" Margin="0,0,0,4"/>
                                     <CheckBox Content="Replace em dashes with commas (grammar pass in Word after)"
-                                              IsChecked="{Binding Typography.ReplaceEmDashes}" Margin="0,0,0,0"/>
+                                              IsChecked="{Binding Typography.ReplaceEmDashes}" Margin="0,0,0,4"/>
+                                    <CheckBox Content="Normalize heading case to Title Case (CHAPTER 5 → Chapter 5)"
+                                              IsChecked="{Binding Typography.NormalizeHeadingCase}" Margin="0,0,0,0"/>
                                 </StackPanel>
                             </GroupBox>
                         </StackPanel>
