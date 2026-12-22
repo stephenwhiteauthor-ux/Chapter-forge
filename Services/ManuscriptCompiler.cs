@@ -67,7 +67,27 @@ public class ManuscriptCompiler
                 }
                 var headingCount = sanitized.Count(s => s.IsHeading);
                 if (headingCount == 0)
-                    result.Warnings.Add($"{item.FileName}: no heading detected — output will have no chapter title.");
+                {
+                    // Prologue/Epilogue files often contain only body text —
+                    // inject the section title so it gets a Heading2 + TOC entry.
+                    var injected = item.Role switch
+                    {
+                        BookRole.Prologue => "Prologue",
+                        BookRole.Epilogue => "Epilogue",
+                        _ => null
+                    };
+                    if (injected != null)
+                    {
+                        var titlePara = new ParagraphModel();
+                        titlePara.Runs.Add(new RunModel { Text = injected });
+                        sanitized.Insert(0, new SanitizedParagraph(titlePara, true, false, false));
+                        headingCount = 1;
+                    }
+                    else
+                    {
+                        result.Warnings.Add($"{item.FileName}: no heading detected — output will have no chapter title.");
+                    }
+                }
                 var headingTexts = sanitized.Where(s => s.IsHeading)
                     .Select(s => s.Model.PlainText.Trim())
                     .Take(8)
