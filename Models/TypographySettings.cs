@@ -32,4 +32,9 @@ public partial class TypographySettings : ObservableObject
     [ObservableProperty] private bool _collapseDoubleSpaces = true;
     [ObservableProperty] private bool _replaceEmDashes = true;
     [ObservableProperty] private bool _normalizeHeadingCase = true;
+    [ObservableProperty] private bool _convertUkToUs = true;
+    [ObservableProperty] private bool _fixRepeatedWords = true;
+    [ObservableProperty] private bool _normalizePunctuation = true;
+    [ObservableProperty] private bool _smartQuotes = true;
+    [ObservableProperty] private bool _cleanMarkdownArtifacts = true;
 }

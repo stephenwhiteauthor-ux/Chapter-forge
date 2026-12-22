@@ -22,12 +22,14 @@ public class CompileResult
 /// </summary>
 public class ManuscriptCompiler
 {
-    private static readonly Regex DoubleSpace = new(@"([.!?]) {2,}", RegexOptions.Compiled);
+    private static readonly Regex DoubleSpace = new(@"([.!?…]) {2,}", RegexOptions.Compiled);
     // Em dash (U+2014) and horizontal bar (U+2015) only — en dashes in titles
     // like "Chapter 01 – Subtitle" must survive untouched.
     private static readonly Regex EmDash = new(@"\s*[—―]\s*", RegexOptions.Compiled);
     private static readonly Regex DashCommaArtifact = new(@",\s*,+\s*", RegexOptions.Compiled);
     private static readonly Regex CommaBeforePeriod = new(@",\s*\.", RegexOptions.Compiled);
+    private static readonly Regex HeadingChapterNum = new(
+        @"Chapter\s+(\d+|[A-Za-z]+)", RegexOptions.Compiled | RegexOptions.IgnoreCase);
     private int _bookmarkSeq = 100;
 
     private record SanitizedParagraph(ParagraphModel Model, bool IsHeading, bool IsSubtitle, bool IsSceneBreak);
@@ -48,6 +50,12 @@ public class ManuscriptCompiler
 
         // ---- Pass 1: extract + sanitize every included section ----
         var included = items.Where(i => !i.Excluded).OrderBy(i => i.Sequence).ToList();
+
+        // Pre-merge duplicate detection: index every substantial body paragraph
+        // so repeats across files are reported before the book is assembled.
+        var paraIndex = new Dictionary<string, List<(string File, string Preview)>>(StringComparer.Ordinal);
+        var fileContentKeys = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+
         foreach (var item in included)
         {
             ct.ThrowIfCancellationRequested();
@@ -59,12 +67,19 @@ public class ManuscriptCompiler
                 item.Integrity = doc.Integrity;
                 result.WordCount += doc.WordCount;
 
-                var sanitized = Sanitize(doc.Paragraphs, typo);
+                var ukSuspects = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+                var sanitized = Sanitize(doc.Paragraphs, typo, ukSuspects);
                 if (sanitized.Count == 0)
                 {
                     result.Warnings.Add($"{item.FileName}: no readable paragraphs.");
                     continue;
                 }
+
+                if (ukSuspects.Count > 0)
+                    result.Warnings.Add($"{item.FileName}: possible UK spellings not auto-converted: " +
+                        string.Join(", ", ukSuspects.Take(10)));
+
+                IndexParagraphs(item.FileName, sanitized, paraIndex, fileContentKeys);
                 var headingCount = sanitized.Count(s => s.IsHeading);
                 if (headingCount == 0)
                 {
@@ -94,6 +109,9 @@ public class ManuscriptCompiler
                     .ToList();
                 if (headingTexts.Count > 0)
                     Log($"  {item.FileName} headings: {string.Join("  ⏐  ", headingTexts)}");
+
+                CheckChapterNumber(item, headingTexts, result.Warnings);
+                CheckAiInstructions(item.FileName, sanitized, result.Warnings);
                 bodySections.Add(new PreparedSection(item.FileName, sanitized));
             }
             catch (Exception ex)
@@ -122,6 +140,8 @@ public class ManuscriptCompiler
         var titlePage = await PrepareSlotAsync(typo.TitlePagePath, "Title Page");
         var copyright = await PrepareSlotAsync(typo.CopyrightPagePath, "Copyright");
         var aboutAuthor = await PrepareSlotAsync(typo.AboutAuthorPath, "About the Author");
+
+        ReportDuplicates(paraIndex, fileContentKeys, result.Warnings);
 
         // ---- Pass 2: build the package ----
         Log("Building .docx package...");
@@ -231,9 +251,95 @@ public class ManuscriptCompiler
         return result;
     }
 
+    // ---------------- Pre-merge checks ----------------
+
+    /// <summary>Indexes substantial body paragraphs for cross-file duplicate detection.</summary>
+    private static void IndexParagraphs(
+        string fileName, List<SanitizedParagraph> sanitized,
+        Dictionary<string, List<(string File, string Preview)>> paraIndex,
+        Dictionary<string, string> fileContentKeys)
+    {
+        var fileKey = new System.Text.StringBuilder();
+        foreach (var sp in sanitized)
+        {
+            if (sp.IsHeading || sp.IsSubtitle || sp.IsSceneBreak) continue;
+            var text = sp.Model.PlainText.Trim();
+            if (TextNormalizer.WordCountOf(text) < 6) continue;
+            var key = TextNormalizer.ParagraphKey(text);
+            if (key.Length < 30) continue;
+            fileKey.Append(key).Append('|');
+            if (!paraIndex.TryGetValue(key, out var list))
+                paraIndex[key] = list = new List<(string, string)>();
+            list.Add((fileName, text.Length > 90 ? text[..90] + "…" : text));
+        }
+        // Whole-file fingerprint: identical content in two files = duplicated chapter.
+        if (fileKey.Length > 0)
+            fileContentKeys[fileName] = fileKey.ToString();
+    }
+
+    private static void ReportDuplicates(
+        Dictionary<string, List<(string File, string Preview)>> paraIndex,
+        Dictionary<string, string> fileContentKeys,
+        List<string> warnings)
+    {
+        // Whole-file duplicates first — the most actionable finding.
+        var byContent = fileContentKeys
+            .GroupBy(kv => kv.Value, StringComparer.Ordinal)
+            .Where(g => g.Count() > 1);
+        foreach (var g in byContent)
+            warnings.Add($"Possible duplicate chapter file(s): {string.Join(", ", g.Select(x => x.Key))} " +
+                         "contain identical content — regenerate or exclude one.");
+
+        var reported = 0;
+        foreach (var kv in paraIndex.Where(kv => kv.Value.Count >= 2)
+                     .OrderBy(kv => kv.Value[0].File, StringComparer.OrdinalIgnoreCase))
+        {
+            if (reported++ >= 15) { warnings.Add("…further duplicate paragraphs omitted."); break; }
+            var files = string.Join(", ", kv.Value.Select(v => v.File)
+                .Distinct(StringComparer.OrdinalIgnoreCase));
+            warnings.Add($"Duplicate paragraph in {files}: \"{kv.Value[0].Preview}\"");
+        }
+    }
+
+    /// <summary>Warns when a chapter heading's number disagrees with the filename.</summary>
+    private static void CheckChapterNumber(
+        ManuscriptItem item, List<string> headingTexts, List<string> warnings)
+    {
+        if (item.Role != BookRole.Chapter) return;
+        var fileNum = BookSequenceComparer.ChapterNumberOf(item.FileName);
+        if (fileNum <= 0 || headingTexts.Count == 0) return;
+
+        var m = HeadingChapterNum.Match(headingTexts[0]);
+        if (!m.Success) return;
+        var token = m.Groups[1].Value;
+        int? headingNum = int.TryParse(token, out var n) ? n
+            : WordNumberParser.TryParse(token, out var wn) ? wn : null;
+        if (headingNum is > 0 && headingNum != fileNum)
+            warnings.Add($"{item.FileName}: heading says \"{headingTexts[0]}\" " +
+                         $"but filename indicates Chapter {fileNum}.");
+    }
+
+    /// <summary>Flags paragraphs that look like AI generation instructions, not prose.</summary>
+    private static void CheckAiInstructions(string fileName, List<SanitizedParagraph> sanitized, List<string> warnings)
+    {
+        var hits = sanitized
+            .Where(sp => !sp.IsHeading && !sp.IsSubtitle && !sp.IsSceneBreak)
+            .Select(sp => sp.Model.PlainText.Trim())
+            .Where(t => TextNormalizer.WordCountOf(t) >= 8 && TextNormalizer.LooksLikeAiInstruction(t))
+            .Take(4)
+            .ToList();
+        if (hits.Count == 0) return;
+        var preview = hits[0];
+        if (preview.Length > 90) preview = preview[..90] + "…";
+        warnings.Add($"{fileName}: possible AI instruction/meta text " +
+                     $"({hits.Count} paragraph{(hits.Count > 1 ? "s" : "")}): \"{preview}\"");
+    }
+
     // ---------------- Sanitization ----------------
 
-    private static List<SanitizedParagraph> Sanitize(List<ParagraphModel> paragraphs, TypographySettings typo)
+    private static List<SanitizedParagraph> Sanitize(
+        List<ParagraphModel> paragraphs, TypographySettings typo,
+        ISet<string>? ukSuspects = null)
     {
         var output = new List<SanitizedParagraph>();
         var pendingSubtitle = false;
@@ -290,25 +396,53 @@ public class ManuscriptCompiler
             }
 
             // Text mutations run AFTER classification so heading detection sees
-            // the original text. Em-dash replacement applies to body text only —
-            // chapter titles legitimately use dashes.
+            // the original text. Hygiene transforms apply to every paragraph;
+            // content transforms (spelling, repeated words, em dashes) skip
+            // headings/subtitles — titles legitimately keep their punctuation.
+            var isProtected = isHeading || isSubtitle;
+
+            foreach (var r in p.Runs)
+                r.Text = TextNormalizer.StripInvisible(r.Text);
+            if (typo.CleanMarkdownArtifacts)
+                foreach (var r in p.Runs)
+                    r.Text = TextNormalizer.CleanMarkdown(r.Text);
+            if (typo.NormalizePunctuation)
+                foreach (var r in p.Runs)
+                    r.Text = TextNormalizer.NormalizePunctuation(r.Text, typo.SmartQuotes);
             if (typo.CollapseDoubleSpaces)
                 foreach (var r in p.Runs)
                     r.Text = DoubleSpace.Replace(r.Text, "$1 ");
 
-            if (typo.ReplaceEmDashes && !isHeading && !isSubtitle)
+            if (!isProtected)
             {
-                foreach (var r in p.Runs)
-                    r.Text = CommaBeforePeriod.Replace(
-                        DashCommaArtifact.Replace(EmDash.Replace(r.Text, ", "), ", "), ".");
+                if (typo.FixRepeatedWords)
+                    foreach (var r in p.Runs)
+                        r.Text = TextNormalizer.FixRepeatedWords(r.Text);
 
-                // A dash at the very end of a paragraph would leave a dangling comma.
-                var last = p.Runs.Count > 0 ? p.Runs[^1] : null;
-                if (last != null)
+                if (typo.ConvertUkToUs)
                 {
-                    last.Text = last.Text.TrimEnd();
-                    if (last.Text.EndsWith(','))
-                        last.Text = last.Text[..^1].TrimEnd();
+                    if (ukSuspects != null)
+                        foreach (var r in p.Runs)
+                            foreach (var w in UkUsSpelling.SuspectUkWords(r.Text))
+                                ukSuspects.Add(w);
+                    foreach (var r in p.Runs)
+                        r.Text = UkUsSpelling.Convert(r.Text);
+                }
+
+                if (typo.ReplaceEmDashes)
+                {
+                    foreach (var r in p.Runs)
+                        r.Text = CommaBeforePeriod.Replace(
+                            DashCommaArtifact.Replace(EmDash.Replace(r.Text, ", "), ", "), ".");
+
+                    // A dash at the very end of a paragraph would leave a dangling comma.
+                    var last = p.Runs.Count > 0 ? p.Runs[^1] : null;
+                    if (last != null)
+                    {
+                        last.Text = last.Text.TrimEnd();
+                        if (last.Text.EndsWith(','))
+                            last.Text = last.Text[..^1].TrimEnd();
+                    }
                 }
             }
 

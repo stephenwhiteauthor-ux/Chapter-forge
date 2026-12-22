@@ -96,7 +96,16 @@ public static class FileInspector
                         model.IsExplicitPageBreak = true;
                         continue;
                     }
-                    var text = string.Concat(run.Elements<Text>().Select(t => t.Text));
+                    // Walk run children in order: w:t is text, w:noBreakHyphen is a
+                    // literal hyphen (non-breaking), w:softHyphen is a discretionary
+                    // break hint that must not appear in the manuscript.
+                    var sb = new System.Text.StringBuilder();
+                    foreach (var el in run.Elements())
+                    {
+                        if (el is Text t) sb.Append(t.Text);
+                        else if (el is NoBreakHyphen) sb.Append('-');
+                    }
+                    var text = sb.ToString();
                     if (text.Length == 0) continue;
 
                     var rPr = run.RunProperties;

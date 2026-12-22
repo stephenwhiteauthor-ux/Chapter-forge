@@ -278,7 +278,19 @@
                                     <CheckBox Content="Replace em dashes with commas (grammar pass in Word after)"
                                               IsChecked="{Binding Typography.ReplaceEmDashes}" Margin="0,0,0,4"/>
                                     <CheckBox Content="Normalize heading case to Title Case (CHAPTER 5 → Chapter 5)"
-                                              IsChecked="{Binding Typography.NormalizeHeadingCase}" Margin="0,0,0,0"/>
+                                              IsChecked="{Binding Typography.NormalizeHeadingCase}" Margin="0,0,0,4"/>
+                                    <CheckBox Content="Convert UK spellings to US (colour → color)"
+                                              IsChecked="{Binding Typography.ConvertUkToUs}" Margin="0,0,0,4"/>
+                                    <CheckBox Content="Fix repeated words (the the → the)"
+                                              IsChecked="{Binding Typography.FixRepeatedWords}" Margin="0,0,0,4"/>
+                                    <CheckBox Content="Normalize punctuation (… ellipsis, curly quotes)"
+                                              IsChecked="{Binding Typography.NormalizePunctuation}" Margin="0,0,0,4"/>
+                                    <CheckBox Content="Smart quotes"
+                                              IsChecked="{Binding Typography.SmartQuotes}" Margin="0,0,0,4"/>
+                                    <CheckBox Content="Clean markdown artifacts (**bold**, ## headers)"
+                                              IsChecked="{Binding Typography.CleanMarkdownArtifacts}" Margin="0,0,0,0"/>
+                                    <TextBlock Text="Always on: invisible chars, duplicate &amp; AI-text scan" Margin="0,8,0,0"
+                                               FontSize="11" Foreground="#888" TextWrapping="Wrap"/>
                                 </StackPanel>
                             </GroupBox>
                         </StackPanel>
