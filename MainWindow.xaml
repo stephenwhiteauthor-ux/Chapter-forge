@@ -267,6 +267,14 @@
                                 </StackPanel>
                             </GroupBox>
 
+                        </StackPanel>
+                    </ScrollViewer>
+                </TabItem>
+
+                <!-- TAB 3: Text Sanitization -->
+                <TabItem Header="Sanitization">
+                    <ScrollViewer VerticalScrollBarVisibility="Auto">
+                        <StackPanel Margin="10">
                             <GroupBox Header="Text Sanitization" Margin="0,0,0,10">
                                 <StackPanel Margin="6">
                                     <CheckBox Content="Strip empty leading/trailing blank lines"
@@ -288,9 +296,9 @@
                                     <CheckBox Content="Smart quotes"
                                               IsChecked="{Binding Typography.SmartQuotes}" Margin="0,0,0,4"/>
                                     <CheckBox Content="Clean markdown artifacts (**bold**, ## headers)"
-                                              IsChecked="{Binding Typography.CleanMarkdownArtifacts}" Margin="0,0,0,0"/>
-                                    <TextBlock Text="Always on: invisible chars, duplicate &amp; AI-text scan" Margin="0,8,0,0"
-                                               FontSize="11" Foreground="#888" TextWrapping="Wrap"/>
+                                              IsChecked="{Binding Typography.CleanMarkdownArtifacts}" Margin="0,0,0,4"/>
+                                    <TextBlock Text="Always on (no toggle): invisible characters, non-breaking hyphens, duplicate &amp; AI-text scan, chapter-number checks"
+                                               Margin="0,10,0,0" FontSize="11" Foreground="#888" TextWrapping="Wrap"/>
                                 </StackPanel>
                             </GroupBox>
                         </StackPanel>
