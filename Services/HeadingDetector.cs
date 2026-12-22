@@ -6,7 +6,7 @@ public static class HeadingDetector
 {
     // Spec 3.3: chapter-title regex, applied only to paragraphs < 150 chars.
     private static readonly Regex Heading = new(
-        @"^(Prolog(ue)?|Epilog(ue)?|Ch(a)?pter\s+(\d+|One|Two|Three|Four|Five|Six|Seven|Eight|Nine|Ten|Eleven|Twelve|Thirteen|Fourteen|Fifteen|Sixteen|Seventeen|Eighteen|Nineteen|Twenty|Thirty|Forty|Fifty|Sixty|Seventy|Eighty|Ninety|Hundred)(\s*[-–—:;,.]\s*.*)?)$",
+        @"^((?:Prolog(ue)?|Epilog(ue)?)|(?:Ch(a)?pter\s+(?:\d+|One|Two|Three|Four|Five|Six|Seven|Eight|Nine|Ten|Eleven|Twelve|Thirteen|Fourteen|Fifteen|Sixteen|Seventeen|Eighteen|Nineteen|Twenty|Thirty|Forty|Fifty|Sixty|Seventy|Eighty|Ninety|Hundred)))(\s*[-–—:;,.]\s*.*)?$",
         RegexOptions.Compiled | RegexOptions.IgnoreCase);
 
     public static bool IsHeading(string text)
